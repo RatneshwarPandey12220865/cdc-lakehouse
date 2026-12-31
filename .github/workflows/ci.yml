@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build postgres kafka connect register-connector
+      - name: Change the store, add a column halfway, and compare both sides
+        run: |
+          RUN="docker compose run --rm"
+          $RUN simulator python -m lakehouse.simulate --actions 500 --per-second 0
+          $RUN pipeline python -m lakehouse.pipeline
+          docker compose exec -T postgres psql -U shop -d shop < sql/add_column.sql
+          $RUN simulator python -m lakehouse.simulate --actions 500 --per-second 0
+          sleep 10
+          $RUN pipeline python -m lakehouse.pipeline
+          $RUN pipeline python -m lakehouse.check
+      - if: failure()
+        run: docker compose logs --tail 100

@@ -1,0 +1,4 @@
+.git
+.venv
+lake
+**/__pycache__
