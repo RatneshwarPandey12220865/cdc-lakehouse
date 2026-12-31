@@ -134,7 +134,7 @@ Most of that time is fixed overhead, not data volume.
 
 ## Limits
 
-- The pipeline has been tested end to end with real Debezium, Kafka and Spark, but not yet through Docker Compose.
+- The Docker Compose stack has only run in CI, which starts each pipeline run by hand. The `pipeline` service that repeats every minute has not been run in Docker.
 - History starts when capture starts. Orders placed before that use the customer's first known version.
 - Offsets are comparable only within one topic. If you recreate the Kafka topics, delete the lake as well.
 - Do not add partitions to a topic that is in use. Changes to one row could then be in two partitions.
